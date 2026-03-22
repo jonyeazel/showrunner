@@ -23,6 +23,12 @@ const VIEW_MODES: { mode: ViewMode; label: string }[] = [
 
 // Topic duration in seconds for demo (20 seconds per topic)
 const TOPIC_DURATION = 20
+const ROOM_CODE_STORAGE_KEY = 'showrunner-room-code'
+
+function createInviteCode() {
+  const random = Math.random().toString(36).slice(2, 8).toUpperCase()
+  return random.padEnd(6, 'X')
+}
 
 // Format time as MM:SS
 function formatTime(seconds: number): string {
@@ -286,6 +292,8 @@ export default function ShowrunnerPage() {
   
   // Topic timing - track when current topic started
   const [topicStartTime, setTopicStartTime] = useState<number | null>(null)
+  const [inviteCode, setInviteCode] = useState('')
+  const [inviteCopied, setInviteCopied] = useState(false)
 
   // Handle transcript from Whisper
   const handleTranscript = useCallback(async (text: string) => {
@@ -592,6 +600,56 @@ export default function ShowrunnerPage() {
     }
   }, [transitionSuggestion])
 
+  useEffect(() => {
+    if (typeof window === 'undefined') {
+      return
+    }
+
+    const storedRoomCode = window.localStorage.getItem(ROOM_CODE_STORAGE_KEY)
+    const nextRoomCode = storedRoomCode || createInviteCode()
+
+    if (!storedRoomCode) {
+      window.localStorage.setItem(ROOM_CODE_STORAGE_KEY, nextRoomCode)
+    }
+
+    setInviteCode(nextRoomCode)
+  }, [])
+
+  useEffect(() => {
+    if (!inviteCopied) {
+      return
+    }
+
+    const timer = window.setTimeout(() => setInviteCopied(false), 2000)
+    return () => window.clearTimeout(timer)
+  }, [inviteCopied])
+
+  const handleInviteGuests = useCallback(async () => {
+    if (!inviteCode) {
+      return
+    }
+
+    const joinUrl = `${window.location.origin}/join/${inviteCode}`
+
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(joinUrl)
+      } else {
+        const input = document.createElement('input')
+        input.value = joinUrl
+        document.body.appendChild(input)
+        input.select()
+        document.execCommand('copy')
+        document.body.removeChild(input)
+      }
+
+      setInviteCopied(true)
+    } catch (error) {
+      console.error('Failed to copy invite link:', error)
+      window.prompt('Copy this invite link:', joinUrl)
+    }
+  }, [inviteCode])
+
   // Keyboard shortcuts - Q to capture quote, Space to toggle recording
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -631,9 +689,6 @@ return (
           </div>
         )}
       </div>
-
-      {/* Invite guests button */}
-
 
 {/* Capture Quote button - only when recording with a rundown */}
         {rundown && isRecording && (
@@ -710,6 +765,9 @@ return (
               isRecording={isRecording}
               isListening={isListening}
               onToggleRecording={handleToggleRecording}
+              inviteCode={inviteCode}
+              inviteCopied={inviteCopied}
+              onInviteGuests={handleInviteGuests}
             />
           </div>
         </div>

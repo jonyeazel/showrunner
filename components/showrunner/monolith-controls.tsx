@@ -2,7 +2,7 @@
 
 import { cn } from '@/lib/utils'
 import type { ViewMode, LayoutMode } from '@/lib/types'
-import { Layers, Square } from 'lucide-react'
+import { Check, Link2, Layers, Square } from 'lucide-react'
 
 interface MonolithControlsProps {
   viewModes: { mode: ViewMode; label: string }[]
@@ -13,6 +13,9 @@ interface MonolithControlsProps {
   isRecording: boolean
   isListening: boolean
   onToggleRecording: () => void
+  inviteCode: string
+  inviteCopied: boolean
+  onInviteGuests: () => void
 }
 
 export function MonolithControls({
@@ -24,9 +27,12 @@ export function MonolithControls({
   isRecording,
   isListening,
   onToggleRecording,
+  inviteCode,
+  inviteCopied,
+  onInviteGuests,
 }: MonolithControlsProps) {
   return (
-    <div className="flex items-center gap-2 px-3 py-2 rounded-full border border-neutral-200/80 bg-white shadow-[0_2px_8px_rgba(0,0,0,0.04)]">
+    <div className="flex flex-wrap items-center justify-center gap-2 px-3 py-2 rounded-full border border-neutral-200/80 bg-white shadow-[0_2px_8px_rgba(0,0,0,0.04)]">
       {/* Record button - larger and more prominent */}
       <button
         onClick={onToggleRecording}
@@ -87,6 +93,35 @@ export function MonolithControls({
           <Square className="w-4 h-4" />
         </button>
       </div>
+
+      <div className="w-px h-8 bg-neutral-200 mx-1" />
+
+      <button
+        onClick={onInviteGuests}
+        disabled={!inviteCode}
+        className={cn(
+          'h-10 rounded-full px-4 flex items-center gap-2 text-sm font-medium transition-all',
+          'focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-white',
+          inviteCopied
+            ? 'bg-green-500 text-white focus:ring-green-500'
+            : 'bg-neutral-100 text-neutral-700 hover:bg-neutral-900 hover:text-white focus:ring-neutral-500',
+          !inviteCode && 'cursor-not-allowed opacity-60'
+        )}
+        title={inviteCode ? `Copy invite link for room ${inviteCode}` : 'Preparing invite link'}
+      >
+        {inviteCopied ? <Check className="w-4 h-4" /> : <Link2 className="w-4 h-4" />}
+        <span>{inviteCopied ? 'Copied' : 'Invite'}</span>
+        {inviteCode && (
+          <span
+            className={cn(
+              'hidden sm:inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-mono tracking-[0.18em]',
+              inviteCopied ? 'bg-white/20 text-white' : 'bg-white text-neutral-500'
+            )}
+          >
+            {inviteCode}
+          </span>
+        )}
+      </button>
 
       <div className="w-px h-8 bg-neutral-200 mx-1" />
 
